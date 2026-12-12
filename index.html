@@ -342,3 +342,315 @@
       <div class="card">
         <h2>Vizuelni prikaz 3D CFA modela i analiza izabranog para</h2>
         <div class="svg-wrap">
+
+         Inspektor para stavki:
+
+i
+
+(izabrani par je uokviren narandžasto u matricama ispod)
+
+
+
+
+1. Ukupna matrica (R)
+Ukupna korelacija stavki (dijagonala = 1.00).
+
+2. Objašnjeni deo (ΛΦΛᵀ)
+Komunaliteti na dijagonali (λ²) i modelom implicirane korelacije.
+
+3. Neobjašnjeni deo (Θ)
+Specifična varijansa (θ = 1 − λ²) i rezidualne korelacije.
+
+
+-1.00
+
++1.00 (Intenzitet korelacije / varijanse)
+
+var defaultLoadings = [0.82, 0.76, 0.71, 0.85, 0.79, 0.74, 0.80, 0.75, 0.68];
+var factorMap =;
+function initControls() {
+var container = document.getElementById("loadings-sliders");
+var itemASelect = document.getElementById("itemA");
+var itemBSelect = document.getElementById("itemB");
+container.innerHTML = "";
+itemASelect.innerHTML = "";
+itemBSelect.innerHTML = "";
+for (var i = 0; i < 9; i++) {
+var fNum = factorMap[i] + 1;
+var row = document.createElement("div");
+row.className = "slider-row";
+row.innerHTML =
+'λ(x' + (i + 1) + ', F' + fNum + ')' +
+'' +
+'' + defaultLoadings[i].toFixed(2) + '';
+container.appendChild(row);
+var optA = new Option("Stavka x" + (i + 1) + " (F" + fNum + ")", i);
+var optB = new Option("Stavka x" + (i + 1) + " (F" + fNum + ")", i);
+itemASelect.add(optA);
+itemBSelect.add(optB);
+}
+itemASelect.value = "0"; // x1
+itemBSelect.value = "3"; // x4 (međufaktorski par podrazumevano)
+}
+function onPairChange() {
+document.getElementById("pairResidual").value = "0.00";
+updateAll();
+}
+function resetDefaults() {
+document.getElementById("nameF1").value = "F1";
+document.getElementById("nameF2").value = "F2";
+document.getElementById("nameF3").value = "F3";
+document.getElementById("phi12").value = "0.45";
+document.getElementById("phi13").value = "0.35";
+document.getElementById("phi23").value = "0.50";
+document.getElementById("pairResidual").value = "0.00";
+for (var i = 0; i < 9; i++) {
+document.getElementById("lam" + i).value = defaultLoadings[i].toFixed(2);
+}
+document.getElementById("itemA").value = "0";
+document.getElementById("itemB").value = "3";
+updateAll();
+}
+function getCellColor(val) {
+if (Math.abs(val) > 1.0001) return "#fee2e2";
+var clamped = Math.max(-1, Math.min(1, val));
+if (clamped >= 0) {
+var intensity = Math.round(255 - clamped * 160);
+return "rgb(" + intensity + ", " + Math.round(255 - clamped * 90) + ", 255)";
+} else {
+var neg = Math.abs(clamped);
+return "rgb(255, " + Math.round(255 - neg * 150) + ", " + Math.round(255 - neg * 150) + ")";
+}
+}
+function updateAll() {
+var names = [
+document.getElementById("nameF1").value || "F1",
+document.getElementById("nameF2").value || "F2",
+document.getElementById("nameF3").value || "F3"
+];
+var p12 = parseFloat(document.getElementById("phi12").value);
+var p13 = parseFloat(document.getElementById("phi13").value);
+var p23 = parseFloat(document.getElementById("phi23").value);
+var pairRes = parseFloat(document.getElementById("pairResidual").value);
+document.getElementById("val-phi12").textContent = p12.toFixed(2);
+document.getElementById("val-phi13").textContent = p13.toFixed(2);
+document.getElementById("val-phi23").textContent = p23.toFixed(2);
+document.getElementById("val-pairResidual").textContent = pairRes.toFixed(2);
+var phi = [
+[1, p12, p13],
+[p12, 1, p23],
+[p13, p23, 1]
+];
+var lambdas = [];
+for (var i = 0; i < 9; i++) {
+var v = parseFloat(document.getElementById("lam" + i).value);
+lambdas.push(v);
+document.getElementById("val-lam" + i).textContent = v.toFixed(2);
+}
+var idxA = parseInt(document.getElementById("itemA").value, 10);
+var idxB = parseInt(document.getElementById("itemB").value, 10);
+var R = [];
+var Explained = [];
+var Unexplained = [];
+var violations = [];
+var sumSqResiduals = 0;
+var offDiagCount = 0;
+var sumCommunalities = 0;
+// Provera pozitivne definitnosti Φ matrice
+var detPhi =
+1 * (1 - p23 * p23) -
+p12 * (p12 - p13 * p23) +
+p13 * (p12 * p23 - p13);
+if (detPhi <= 0.001) {
+violations.push("Matrica faktorskih korelacija Φ nije pozitivno definitna (det(Φ) = " + detPhi.toFixed(3) + ").");
+}
+for (var r = 0; r < 9; r++) {
+R[r] = [];
+Explained[r] = [];
+Unexplained[r] = [];
+var fR = factorMap[r];
+for (var c = 0; c < 9; c++) {
+var fC = factorMap[c];
+var expVal = lambdas[r] * lambdas[c] * phi[fR][fC];
+var unexpVal = 0;
+if (r === c) {
+unexpVal = 1 - expVal;
+sumCommunalities += expVal;
+if (expVal > 1.0001 || unexpVal < -0.0001) {
+violations.push("Heywood slučaj na stavci x" + (r + 1) + ": komunalitet λ² = " + expVal.toFixed(2) + " (> 1.00).");
+}
+} else {
+if ((r === idxA && c === idxB) || (r === idxB && c === idxA)) {
+unexpVal = pairRes;
+}
+sumSqResiduals += unexpVal * unexpVal;
+offDiagCount++;
+}
+var totVal = expVal + unexpVal;
+R[r][c] = totVal;
+Explained[r][c] = expVal;
+Unexplained[r][c] = unexpVal;
+if (r < c && Math.abs(totVal) > 1.0001) {
+violations.push(
+"Ukupna korelacija r(x" + (r + 1) + ", x" + (c + 1) + ") = " +
+totVal.toFixed(2) + " prelazi granicu od ±1.00!"
+);
+}
+}
+}
+// Render statusa i indeksa uklapanja
+var banner = document.getElementById("status-banner");
+var msgEl = document.getElementById("status-message");
+var metricsEl = document.getElementById("fit-metrics");
+var srmr = Math.sqrt(sumSqResiduals / offDiagCount);
+var avgH2 = sumCommunalities / 9;
+if (violations.length > 0) {
+banner.className = "status-banner warning";
+msgEl.innerHTML = "⚠ Upozorenje (nevalidan model): " + violations[0] +
+(violations.length > 1 ? " (+ još " + (violations.length - 1) + " upozorenja)" : "");
+metricsEl.innerHTML = 'Indeksi uklapanja nisu validni dok su vrednosti van [-1, 1]';
+} else {
+banner.className = "status-banner";
+var fitLabel = srmr <= 0.05 ? "Odlično uklapanje" : (srmr <= 0.08 ? "Prihvatljivo uklapanje" : "Lošije uklapanje");
+msgEl.innerHTML = "✓ Model je matematički konzistentan: Sve korelacije i varijanse su u opsegu [-1.00, +1.00].";
+metricsEl.innerHTML =
+'SRMR = ' + srmr.toFixed(3) + ' (' + fitLabel + ')' +
+'Prosečan komunalitet (h²) = ' + avgH2.toFixed(2) + '' +
+'df = 24';
+}
+// Render detalja izabranog para
+renderPairBreakdown(idxA, idxB, names, lambdas, phi, R, Explained, Unexplained);
+// Render 3 matrice
+renderMatrix("matrix-total", R, idxA, idxB);
+renderMatrix("matrix-explained", Explained, idxA, idxB);
+renderMatrix("matrix-unexplained", Unexplained, idxA, idxB);
+// Render SVG dijagrama
+renderSVG(names, lambdas, p12, p13, p23, idxA, idxB, pairRes);
+}
+function renderPairBreakdown(a, b, names, lambdas, phi, R, Explained, Unexplained) {
+var box = document.getElementById("pair-breakdown");
+var fA = factorMap[a];
+var fB = factorMap[b];
+var tot = R[a][b];
+var exp = Explained[a][b];
+var res = Unexplained[a][b];
+var formulaText = a === b
+? "λ² = " + lambdas[a].toFixed(2) + "²"
+: (fA === fB
+? "Isti faktor (" + names[fA] + "): " + lambdas[a].toFixed(2) + " × " + lambdas[b].toFixed(2)
+: "Preko faktora: " + lambdas[a].toFixed(2) + " × " + phi[fA][fB].toFixed(2) + " × " + lambdas[b].toFixed(2));
+var warnTag = Math.abs(tot) > 1.0001 ? ' (Van granice ±1!)' : "";
+box.innerHTML =
+'Ukupna korelacija R(x' + (a + 1) + ', x' + (b + 1) + ')' + tot.toFixed(3) + warnTag + '' +
+'Objašnjeni deo (ΛΦΛᵀ)' + exp.toFixed(3) + '' + formulaText + '' +
+'Neobjašnjeni deo (Θ)' + res.toFixed(3) + '' + (a === b ? 'Specifična varijansa (1 − λ²)' : 'Rezidualna kovarijansa') + '';
+}
+function renderMatrix(containerId, mat, idxA, idxB) {
+var html = '';
+for (var c = 0; c < 9; c++) {
+html += 'x' + (c + 1) + '';
+}
+html += '';
+for (var r = 0; r < 9; r++) {
+html += 'x' + (r + 1) + '';
+for (var c = 0; c < 9; c++) {
+var val = mat[r][c];
+var isHighlighted = (r === idxA && c === idxB) || (r === idxB && c === idxA);
+var isOut = Math.abs(val) > 1.0001;
+var cls = [];
+if (isHighlighted) cls.push("highlight-pair");
+if (isOut) cls.push("out-of-bounds");
+var bg = getCellColor(val);
+html += '<td class="' + cls.join(" ") + '" style="background:' + bg + ';">' + val.toFixed(2) + '';
+}
+html += '';
+}
+html += '';
+document.getElementById(containerId).innerHTML = html;
+}
+function renderSVG(names, lambdas, p12, p13, p23, idxA, idxB, pairRes) {
+var svg = document.getElementById("cfa-svg");
+var fCoords = [
+{ x: 170, y: 115 },
+{ x: 430, y: 115 },
+{ x: 690, y: 115 }
+];
+var out = '' +
+'' +
+'' +
+'' +
+'' +
+'' +
+'' +
+'';
+// Korelacije među faktorima (zakrivljene dvosmerne strelice iznad elipsi)
+out += drawArc(fCoords[0].x, fCoords[0].y - 30, fCoords[1].x, fCoords[1].y - 30, -45, "φ = " + p12.toFixed(2));
+out += drawArc(fCoords[1].x, fCoords[1].y - 30, fCoords[2].x, fCoords[2].y - 30, -45, "φ = " + p23.toFixed(2));
+out += drawArc(fCoords[0].x, fCoords[0].y - 35, fCoords[2].x, fCoords[2].y - 35, -88, "φ = " + p13.toFixed(2));
+// Indikatori x1 - x9
+var itemCoords = [];
+for (var i = 0; i < 9; i++) {
+var fIdx = factorMap[i];
+var localIdx = i % 3;
+var ix = fCoords[fIdx].x + (localIdx - 1) * 78;
+var iy = 285;
+itemCoords.push({ x: ix, y: iy });
+var isSelected = (i === idxA || i === idxB);
+var strokeCol = isSelected ? "#d97706" : "#334155";
+var strokeW = isSelected ? "2.5" : "1.5";
+// Strelica faktor -> indikator
+out += '';
+// Vrednost opterećenja
+var lx = (fCoords[fIdx].x + ix) / 2 + (localIdx === 0 ? -16 : (localIdx === 2 ? 16 : 0));
+var ly = 212;
+out += '';
+out += '' + lambdas[i].toFixed(2) + '';
+// Kvadrat indikatora
+out += '';
+out += 'x' + (i + 1) + '';
+// Rezidualna varijansa θ ispod kvadrata
+var theta = 1 - lambdas[i] * lambdas[i];
+out += 'θ=' + theta.toFixed(2) + '';
+}
+// Ako postoji rezidualna kovarijansa između izabranog para
+if (idxA !== idxB && Math.abs(pairRes) > 0.001) {
+var cA = itemCoords[idxA];
+var cB = itemCoords[idxB];
+out += drawArc(cA.x, cA.y + 42, cB.x, cB.y + 42, 42, "θ = " + pairRes.toFixed(2), "#d97706");
+}
+// Elipse faktora
+for (var f = 0; f < 3; f++) {
+out += '';
+out += '' + escapeHtml(names[f]) + '';
+}
+svg.innerHTML = out;
+}
+function drawArc(x1, y1, x2, y2, curveOffset, label, color) {
+var col = color || "#475569";
+var mx = (x1 + x2) / 2;
+var my = (y1 + y2) / 2 + curveOffset;
+var textY = (y1 + y2) / 2 + curveOffset * 0.55;
+return '' +
+'' +
+'' + label + '';
+}
+function escapeHtml(str) {
+return str.replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">");
+}
+function exportSVG() {
+var svgEl = document.getElementById("cfa-svg");
+var serializer = new XMLSerializer();
+var source = serializer.serializeToString(svgEl);
+var blob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
+var url = URL.createObjectURL(blob);
+var a = document.createElement("a");
+a.href = url;
+a.download = "cfa-3d-model.svg";
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+URL.revokeObjectURL(url);
+}
+initControls();
+updateAll();
+ 
