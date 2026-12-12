@@ -67,7 +67,6 @@
     }
     button.secondary:hover { background: #e2e8f0; }
 
-    /* Status & Fit Index Bar */
     .status-banner {
       padding: 14px 20px;
       border-radius: 10px;
@@ -91,13 +90,13 @@
 
     .fit-metrics {
       display: flex;
-      gap: 18px;
+      gap: 12px;
       flex-wrap: wrap;
       font-weight: 600;
     }
 
     .fit-pill {
-      background: rgba(255, 255, 255, 0.8);
+      background: rgba(255, 255, 255, 0.85);
       padding: 4px 10px;
       border-radius: 6px;
       border: 1px solid rgba(0, 0, 0, 0.08);
@@ -142,7 +141,7 @@
 
     .slider-row {
       display: grid;
-      grid-template-columns: 90px 1fr 44px;
+      grid-template-columns: 92px 1fr 44px;
       align-items: center;
       gap: 8px;
       margin-bottom: 6px;
@@ -151,7 +150,6 @@
     .slider-row input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
     .val-badge { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
 
-    /* Pair Inspector */
     .pair-selector-box {
       background: #f8fafc;
       border: 1px solid var(--border);
@@ -165,7 +163,8 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 10px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
     }
 
     select {
@@ -180,20 +179,20 @@
 
     .pair-breakdown {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 10px;
       font-size: 0.84rem;
     }
 
     .breakdown-item {
       background: white;
-      padding: 8px 12px;
+      padding: 10px 12px;
       border-radius: 8px;
       border: 1px solid var(--border);
     }
 
-    .breakdown-item span { display: block; font-size: 0.75rem; color: var(--muted); }
-    .breakdown-item strong { font-size: 1rem; font-variant-numeric: tabular-nums; }
+    .breakdown-item span { display: block; font-size: 0.76rem; color: var(--muted); }
+    .breakdown-item strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; display: block; margin: 2px 0; }
 
     .svg-wrap {
       width: 100%;
@@ -228,7 +227,6 @@
       text-align: center;
       border: 1px solid #f1f5f9;
       padding: 2px;
-      transition: transform 0.1s;
     }
 
     table.heatmap th {
@@ -290,7 +288,6 @@
       </div>
     </header>
 
-    <!-- Status i indeksi uklapanja -->
     <div id="status-banner" class="status-banner">
       <div id="status-message"><strong>Status modela:</strong> Svi parametri su unutar matematičkih granica [-1.00, +1.00].</div>
       <div class="fit-metrics" id="fit-metrics"></div>
@@ -342,8 +339,7 @@
       <div class="card">
         <h2>Vizuelni prikaz 3D CFA modela i analiza izabranog para</h2>
         <div class="svg-wrap">
-
-         Inspektor para stavki:
+Inspektor para stavki:
 
 i
 
@@ -389,8 +385,8 @@ var optB = new Option("Stavka x" + (i + 1) + " (F" + fNum + ")", i);
 itemASelect.add(optA);
 itemBSelect.add(optB);
 }
-itemASelect.value = "0"; // x1
-itemBSelect.value = "3"; // x4 (međufaktorski par podrazumevano)
+itemASelect.value = "0";
+itemBSelect.value = "3";
 }
 function onPairChange() {
 document.getElementById("pairResidual").value = "0.00";
@@ -456,7 +452,6 @@ var violations = [];
 var sumSqResiduals = 0;
 var offDiagCount = 0;
 var sumCommunalities = 0;
-// Provera pozitivne definitnosti Φ matrice
 var detPhi =
 1 * (1 - p23 * p23) -
 p12 * (p12 - p13 * p23) +
@@ -498,7 +493,6 @@ totVal.toFixed(2) + " prelazi granicu od ±1.00!"
 }
 }
 }
-// Render statusa i indeksa uklapanja
 var banner = document.getElementById("status-banner");
 var msgEl = document.getElementById("status-message");
 var metricsEl = document.getElementById("fit-metrics");
@@ -518,13 +512,10 @@ metricsEl.innerHTML =
 'Prosečan komunalitet (h²) = ' + avgH2.toFixed(2) + '' +
 'df = 24';
 }
-// Render detalja izabranog para
 renderPairBreakdown(idxA, idxB, names, lambdas, phi, R, Explained, Unexplained);
-// Render 3 matrice
 renderMatrix("matrix-total", R, idxA, idxB);
 renderMatrix("matrix-explained", Explained, idxA, idxB);
 renderMatrix("matrix-unexplained", Unexplained, idxA, idxB);
-// Render SVG dijagrama
 renderSVG(names, lambdas, p12, p13, p23, idxA, idxB, pairRes);
 }
 function renderPairBreakdown(a, b, names, lambdas, phi, R, Explained, Unexplained) {
@@ -583,11 +574,9 @@ var out = '' +
 '' +
 '' +
 '';
-// Korelacije među faktorima (zakrivljene dvosmerne strelice iznad elipsi)
 out += drawArc(fCoords[0].x, fCoords[0].y - 30, fCoords[1].x, fCoords[1].y - 30, -45, "φ = " + p12.toFixed(2));
 out += drawArc(fCoords[1].x, fCoords[1].y - 30, fCoords[2].x, fCoords[2].y - 30, -45, "φ = " + p23.toFixed(2));
 out += drawArc(fCoords[0].x, fCoords[0].y - 35, fCoords[2].x, fCoords[2].y - 35, -88, "φ = " + p13.toFixed(2));
-// Indikatori x1 - x9
 var itemCoords = [];
 for (var i = 0; i < 9; i++) {
 var fIdx = factorMap[i];
@@ -598,27 +587,22 @@ itemCoords.push({ x: ix, y: iy });
 var isSelected = (i === idxA || i === idxB);
 var strokeCol = isSelected ? "#d97706" : "#334155";
 var strokeW = isSelected ? "2.5" : "1.5";
-// Strelica faktor -> indikator
+var marker = isSelected ? "url(#arrow-active)" : "url(#arrow)";
 out += '';
-// Vrednost opterećenja
-var lx = (fCoords[fIdx].x + ix) / 2 + (localIdx === 0 ? -16 : (localIdx === 2 ? 16 : 0));
+var lx = (fCoords[fIdx].x + ix) / 2 + (localIdx === 0 ? -18 : (localIdx === 2 ? 18 : 0));
 var ly = 212;
 out += '';
 out += '' + lambdas[i].toFixed(2) + '';
-// Kvadrat indikatora
-out += '';
+out += '<rect x="' + (ix - 24) + '" y="' + (iy - 20) + '" width="48" height="40" rx="6" fill="' + (isSelected ? "#fef3c7" : "#f8fafc") + '" stroke="' + strokeCol + '" stroke-width="' + strokeW + '"/>';
 out += 'x' + (i + 1) + '';
-// Rezidualna varijansa θ ispod kvadrata
 var theta = 1 - lambdas[i] * lambdas[i];
-out += 'θ=' + theta.toFixed(2) + '';
+out += '<text x="' + ix + '" y="' + (iy + 34) + '" text-anchor="middle" font-size="10.5" fill="' + (theta < 0 ? "#dc2626" : "#64748b") + '">θ=' + theta.toFixed(2) + '';
 }
-// Ako postoji rezidualna kovarijansa između izabranog para
 if (idxA !== idxB && Math.abs(pairRes) > 0.001) {
 var cA = itemCoords[idxA];
 var cB = itemCoords[idxB];
 out += drawArc(cA.x, cA.y + 42, cB.x, cB.y + 42, 42, "θ = " + pairRes.toFixed(2), "#d97706");
 }
-// Elipse faktora
 for (var f = 0; f < 3; f++) {
 out += '';
 out += '' + escapeHtml(names[f]) + '';
@@ -653,4 +637,3 @@ URL.revokeObjectURL(url);
 }
 initControls();
 updateAll();
- 
